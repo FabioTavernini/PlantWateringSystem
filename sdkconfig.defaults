@@ -1,0 +1,12 @@
+# Increase main task stack for app_main
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# Enable WiFi
+CONFIG_ESP_WIFI_ENABLED=y
+
+# NVS encryption off (change if you need secure storage)
+CONFIG_NVS_ENCRYPTION=n
+
+# HTTP server
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512

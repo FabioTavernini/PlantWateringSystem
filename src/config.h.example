@@ -1,0 +1,17 @@
+#pragma once
+
+/* Edit these to match your WiFi network */
+#define WIFI_SSID      "your-ssid"
+#define WIFI_PASSWORD  "your-password"
+
+/* POSIX TZ string — see https://www.gnu.org/software/libc/manual/html_node/TZ-Variable.html
+   Examples:
+     UTC0
+     CET-1CEST,M3.5.0,M10.5.0/3    (Central Europe)
+     EST5EDT,M3.2.0,M11.1.0         (US Eastern)
+     AEST-10AEDT,M10.1.0,M4.1.0/3  (Australia East)
+*/
+#define DEFAULT_TIMEZONE "UTC0"
+
+/* Relay GPIO mapping: relays occupy BASE, BASE+1, ..., BASE+RELAY_COUNT-1 */
+#define RELAY_BASE_GPIO 15

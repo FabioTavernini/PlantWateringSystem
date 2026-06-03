@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plant Watering</title>
+  <style>
+    :root {
+      --bg: #f0f4f0;
+      --card: #ffffff;
+      --primary: #2d6a4f;
+      --green: #52b788;
+      --danger: #c62828;
+      --text: #1a1a1a;
+      --muted: #6b7280;
+      --border: #d1e8d1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 1rem; max-width: 800px; margin: 0 auto; }
+    h1 { color: var(--primary); font-size: 1.4rem; margin-bottom: 1.2rem; font-weight: 700; }
+    h2 { color: var(--primary); font-size: 1rem; margin-bottom: 0.75rem; border-bottom: 2px solid var(--border); padding-bottom: 0.3rem; font-weight: 600; }
+    h3 { font-size: 0.9rem; color: var(--primary); margin: 0.8rem 0 0.4rem; }
+    .card { background: var(--card); border-radius: 10px; padding: 1rem 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.07); margin-bottom: 1rem; border: 1px solid var(--border); }
+    button { cursor: pointer; border: none; border-radius: 6px; padding: 0.38rem 0.85rem; font-size: 0.82rem; font-weight: 600; transition: opacity .15s; }
+    button:hover { opacity: 0.82; }
+    button:active { opacity: 0.7; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-green   { background: var(--green); color: #fff; }
+    .btn-danger  { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-sm { padding: 0.25rem 0.6rem; font-size: 0.78rem; }
+    input[type=text], input[type=number], input[type=time], select {
+      border: 1px solid var(--border); border-radius: 5px; padding: 0.33rem 0.55rem;
+      font-size: 0.88rem; background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--green); }
+
+    /* Status */
+    .status-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+    #status-dot { width: 10px; height: 10px; border-radius: 50%; background: #aaa; flex-shrink: 0; }
+    #status-dot.active { background: var(--green); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    #status-text { font-size: 0.95rem; flex: 1; }
+    #msg { font-size: 0.82rem; color: var(--green); min-height: 1.1rem; margin-top: 0.4rem; }
+
+    /* Plants */
+    .plant-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+    .plant-row:last-child { border-bottom: none; }
+    .plant-label { font-size: 0.8rem; color: var(--muted); min-width: 52px; }
+    .plant-name-input { flex: 1; min-width: 90px; max-width: 180px; }
+    .dur-input { width: 68px; text-align: center; }
+
+    /* Schedules */
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th { text-align: left; padding: 0.4rem 0.5rem; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--border); }
+    td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .tag { background: #e5f0e5; border-radius: 4px; padding: 1px 6px; font-size: 0.75rem; color: var(--primary); }
+
+    /* Add-schedule form */
+    .sched-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 0.6rem; margin-top: 0.5rem; align-items: end; }
+    .fg { display: flex; flex-direction: column; gap: 0.2rem; }
+    .fg label { font-size: 0.77rem; color: var(--muted); font-weight: 500; }
+    .days-wrap { display: flex; gap: 3px; flex-wrap: wrap; }
+    .days-wrap label { display: flex; flex-direction: column; align-items: center; font-size: 0.73rem; color: var(--muted); cursor: pointer; gap: 1px; }
+    .days-wrap input[type=checkbox] { accent-color: var(--primary); }
+
+    /* Settings */
+    .settings-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    #tz-input { flex: 1; min-width: 200px; }
+    small { color: var(--muted); font-size: 0.77rem; display: block; margin-top: 0.35rem; }
+  </style>
+</head>
+<body>
+  <h1>Plant Watering System</h1>
+
+  <div class="card">
+    <h2>Status</h2>
+    <div class="status-row">
+      <div id="status-dot"></div>
+      <span id="status-text">Loading…</span>
+      <button class="btn-danger btn-sm" onclick="stopWatering()">Emergency Stop</button>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Plants</h2>
+    <div id="plants-list"></div>
+  </div>
+
+  <div class="card">
+    <h2>Schedules</h2>
+    <table>
+      <thead><tr><th>#</th><th>Plant</th><th>Days</th><th>Time</th><th>Duration</th><th></th></tr></thead>
+      <tbody id="schedule-body"></tbody>
+    </table>
+    <h3>Add Schedule</h3>
+    <div class="sched-form">
+      <div class="fg">
+        <label>Plant</label>
+        <select id="s-plant"></select>
+      </div>
+      <div class="fg">
+        <label>Days</label>
+        <div class="days-wrap">
+          <label><input type="checkbox" value="2" checked>Mo</label>
+          <label><input type="checkbox" value="4" checked>Tu</label>
+          <label><input type="checkbox" value="8" checked>We</label>
+          <label><input type="checkbox" value="16" checked>Th</label>
+          <label><input type="checkbox" value="32" checked>Fr</label>
+          <label><input type="checkbox" value="64">Sa</label>
+          <label><input type="checkbox" value="1">Su</label>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Time</label>
+        <input type="time" id="s-time" value="08:00">
+      </div>
+      <div class="fg">
+        <label>Duration (s)</label>
+        <input type="number" id="s-dur" value="30" min="1" max="3600">
+      </div>
+      <div class="fg">
+        <label>&nbsp;</label>
+        <button class="btn-primary" onclick="addSchedule()">Add Schedule</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="settings-row">
+      <label for="tz-input" style="font-size:.88rem">Timezone (POSIX TZ):</label>
+      <input type="text" id="tz-input" placeholder="UTC0">
+      <button class="btn-outline" onclick="saveSettings()">Save</button>
+    </div>
+    <small>Examples: UTC0 &nbsp;|&nbsp; CET-1CEST,M3.5.0,M10.5.0/3 &nbsp;|&nbsp; EST5EDT,M3.2.0,M11.1.0</small>
+    <small style="margin-top:.2rem;color:#999">Timezone change takes effect after restart.</small>
+  </div>
+
+  <script>
+    /* Sun=bit0, Mon=bit1, Tue=bit2, Wed=bit3, Thu=bit4, Fri=bit5, Sat=bit6 */
+    const DAY_NAMES = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    let plants = [];
+    let pollTimer = null;
+
+    function showMsg(text, color) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.style.color = color || 'var(--green)';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.textContent = '', 3500);
+    }
+
+    async function api(method, path, body) {
+      try {
+        const opts = { method, headers: {} };
+        if (body !== undefined) {
+          opts.body = JSON.stringify(body);
+          opts.headers['Content-Type'] = 'application/json';
+        }
+        const r = await fetch('/api' + path, opts);
+        const txt = await r.text();
+        try { return JSON.parse(txt); } catch { return txt; }
+      } catch (e) {
+        showMsg('Request failed: ' + e.message, 'var(--danger)');
+        return null;
+      }
+    }
+
+    /* ---- Status ---- */
+    async function updateStatus() {
+      const s = await api('GET', '/status');
+      if (!s) return;
+      const dot  = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      if (s.active) {
+        const name = plants[s.plant]?.name || ('Plant ' + (s.plant + 1));
+        text.textContent = 'Watering ' + name + ' — ' + s.remaining_s + ' s remaining';
+        dot.className = 'active';
+        startPoll();
+      } else {
+        text.textContent = 'Idle';
+        dot.className = '';
+        stopPoll();
+      }
+    }
+
+    function startPoll() {
+      if (pollTimer) return;
+      pollTimer = setInterval(updateStatus, 2000);
+    }
+    function stopPoll() {
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    async function stopWatering() {
+      await api('POST', '/stop', {});
+      showMsg('Stopped');
+      setTimeout(updateStatus, 500);
+    }
+
+    /* ---- Plants ---- */
+    async function loadPlants() {
+      const data = await api('GET', '/plants');
+      if (!Array.isArray(data)) return;
+      plants = data;
+
+      const list = document.getElementById('plants-list');
+      const sel  = document.getElementById('s-plant');
+      list.innerHTML = '';
+      sel.innerHTML  = '';
+
+      data.forEach((p, i) => {
+        const row = document.createElement('div');
+        row.className = 'plant-row';
+        row.innerHTML =
+          '<span class="plant-label">Relay ' + (i + 1) + '</span>' +
+          '<input class="plant-name-input" id="pn' + i + '" value="' + esc(p.name) + '" maxlength="31">' +
+          '<button class="btn-outline btn-sm" onclick="saveName(' + i + ')">Save</button>' +
+          '<input class="dur-input" type="number" id="pd' + i + '" value="30" min="1" max="3600">' +
+          '<span style="font-size:.78rem;color:var(--muted)">s</span>' +
+          '<button class="btn-green btn-sm" onclick="waterNow(' + i + ')">Water Now</button>';
+        list.appendChild(row);
+
+        const opt = new Option(p.name || 'Plant ' + (i + 1), i);
+        sel.appendChild(opt);
+      });
+    }
+
+    async function saveName(idx) {
+      const name = document.getElementById('pn' + idx).value.trim();
+      if (!name) return;
+      const r = await api('POST', '/plants', { idx, name });
+      if (r && !r.error) {
+        plants[idx].name = name;
+        document.querySelector('#s-plant option[value="' + idx + '"]').textContent = name;
+        showMsg('Name saved');
+      }
+    }
+
+    async function waterNow(plant) {
+      const dur = parseInt(document.getElementById('pd' + plant).value) || 30;
+      const r = await api('POST', '/water', { plant, duration_s: dur });
+      if (r && r.ok) {
+        showMsg('Watering started');
+        setTimeout(updateStatus, 500);
+        startPoll();
+      } else {
+        showMsg(r?.error || 'Already watering or invalid request', 'var(--danger)');
+      }
+    }
+
+    /* ---- Schedules ---- */
+    async function loadSchedules() {
+      const data = await api('GET', '/schedules');
+      if (!Array.isArray(data)) return;
+      const tbody = document.getElementById('schedule-body');
+      tbody.innerHTML = '';
+      if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1rem">No schedules yet</td></tr>';
+        return;
+      }
+      data.forEach(s => {
+        const days = DAY_NAMES.filter((_, i) => s.days & (1 << i)).join(' ');
+        const time = String(s.hour).padStart(2, '0') + ':' + String(s.minute).padStart(2, '0');
+        const name = plants[s.plant]?.name || ('Plant ' + (s.plant + 1));
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + s.id + '</td>' +
+          '<td>' + esc(name) + '</td>' +
+          '<td><span class="tag">' + days + '</span></td>' +
+          '<td>' + time + '</td>' +
+          '<td>' + s.duration_s + ' s</td>' +
+          '<td><button class="btn-danger btn-sm" onclick="delSchedule(' + s.id + ')">Delete</button></td>';
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function addSchedule() {
+      const plant      = parseInt(document.getElementById('s-plant').value);
+      const duration_s = parseInt(document.getElementById('s-dur').value);
+      const [hour, minute] = document.getElementById('s-time').value.split(':').map(Number);
+      let days = 0;
+      document.querySelectorAll('.days-wrap input:checked').forEach(cb => { days |= parseInt(cb.value); });
+      if (!days) { showMsg('Select at least one day', 'var(--danger)'); return; }
+      if (!duration_s || duration_s < 1) { showMsg('Invalid duration', 'var(--danger)'); return; }
+      const r = await api('POST', '/schedules', { plant, duration_s, days, hour, minute });
+      if (r && r.id) {
+        showMsg('Schedule added (id ' + r.id + ')');
+        loadSchedules();
+      } else {
+        showMsg(r?.error || 'Error adding schedule', 'var(--danger)');
+      }
+    }
+
+    async function delSchedule(id) {
+      await api('DELETE', '/schedules?id=' + id);
+      loadSchedules();
+    }
+
+    /* ---- Settings ---- */
+    async function loadSettings() {
+      const s = await api('GET', '/settings');
+      if (s && s.timezone) document.getElementById('tz-input').value = s.timezone;
+    }
+
+    async function saveSettings() {
+      const timezone = document.getElementById('tz-input').value.trim();
+      if (!timezone) return;
+      const r = await api('POST', '/settings', { timezone });
+      if (r && !r.error) showMsg('Settings saved');
+      else showMsg(r?.error || 'Error', 'var(--danger)');
+    }
+
+    /* ---- Helpers ---- */
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    /* ---- Init ---- */
+    async function init() {
+      await loadPlants();
+      await Promise.all([loadSchedules(), loadSettings(), updateStatus()]);
+    }
+    init();
+  </script>
+</body>
+</html>
