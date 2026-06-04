@@ -115,7 +115,11 @@
       </div>
       <div class="fg">
         <label>Time</label>
-        <input type="time" id="s-time" value="08:00">
+        <div style="display:flex;gap:4px;align-items:center">
+          <input type="number" id="s-hour" value="8" min="0" max="23" style="width:3.5em">
+          <span>:</span>
+          <input type="number" id="s-minute" value="0" min="0" max="59" style="width:3.5em">
+        </div>
       </div>
       <div class="fg">
         <label>Duration (s)</label>
@@ -281,7 +285,8 @@
     async function addSchedule() {
       const plant      = parseInt(document.getElementById('s-plant').value);
       const duration_s = parseInt(document.getElementById('s-dur').value);
-      const [hour, minute] = document.getElementById('s-time').value.split(':').map(Number);
+      const hour   = parseInt(document.getElementById('s-hour').value, 10);
+      const minute = parseInt(document.getElementById('s-minute').value, 10);
       let days = 0;
       document.querySelectorAll('.days-wrap input:checked').forEach(cb => { days |= parseInt(cb.value); });
       if (!days) { showMsg('Select at least one day', 'var(--danger)'); return; }

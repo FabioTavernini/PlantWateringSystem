@@ -100,7 +100,7 @@ static void load(void) {
 static void scheduler_task(void* arg) {
     int last_checked_min = -1;
     while (1) {
-        vTaskDelay(pdMS_TO_TICKS(15000));
+        vTaskDelay(pdMS_TO_TICKS(1000));
 
         time_t now = time(NULL);
         if (now < 1000000000L) continue; /* time not synced yet */
