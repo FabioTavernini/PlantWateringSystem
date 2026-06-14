@@ -1,6 +1,7 @@
 #pragma once
+#include "config.h"
 
-#define PLANT_COUNT    7
+#define PLANT_COUNT    VALVE_COUNT
 #define PLANT_NAME_MAX 32
 
 void        plants_init(void);

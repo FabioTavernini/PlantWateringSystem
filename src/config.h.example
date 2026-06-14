@@ -13,5 +13,9 @@
 */
 #define DEFAULT_TIMEZONE "UTC0"
 
-/* Relay GPIO mapping: relays occupy BASE, BASE+1, ..., BASE+RELAY_COUNT-1 */
-#define RELAY_BASE_GPIO 15
+/* Relay GPIO mapping: one GPIO per relay, in relay-index order.
+   Index 0 = pump relay, index 1..N = valve relays. */
+#define PUMP_RELAY_IDX  0
+#define VALVE_BASE_IDX  1
+#define VALVE_COUNT     6
+#define RELAY_GPIO_PINS { 16, 17, 18, 19, 21, 12, 13 }

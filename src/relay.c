@@ -3,12 +3,12 @@
 #include "driver/gpio.h"
 #include <stdbool.h>
 
-static gpio_num_t PINS[RELAY_COUNT];
-static bool s_state[RELAY_COUNT] = {false};
+static const gpio_num_t PINS[] = RELAY_GPIO_PINS;
+#define RELAY_COUNT ((int)(sizeof(PINS) / sizeof(PINS[0])))
+static bool s_state[sizeof(PINS) / sizeof(PINS[0])] = {false};
 
 void relay_init(void) {
     for (int i = 0; i < RELAY_COUNT; i++) {
-        PINS[i] = RELAY_BASE_GPIO + i;
         gpio_reset_pin(PINS[i]);
         gpio_set_direction(PINS[i], GPIO_MODE_OUTPUT);
         gpio_set_level(PINS[i], 1); /* active-low relay board: HIGH = off */
